@@ -11,8 +11,7 @@ use windows::Win32::UI::Shell::PropertiesSystem::{
 use windows::Win32::UI::Shell::{IPreviewHandler, IPreviewHandler_Impl};
 use windows::Win32::UI::WindowsAndMessaging::MSG;
 
-use crate::markdown::render_markdown_to_html;
-use crate::webview::PreviewWebView;
+use crate::render::window::PreviewWindow;
 
 const MAX_MARKDOWN_BYTES: usize = 5 * 1024 * 1024; // 5 MiB limit
 
@@ -21,7 +20,7 @@ struct HandlerState {
     markdown_source: Option<String>,
     parent_hwnd: Option<HWND>,
     bounds: RECT,
-    webview: Option<PreviewWebView>,
+    window: Option<PreviewWindow>,
 }
 
 #[implement(
@@ -97,8 +96,8 @@ impl IPreviewHandler_Impl for MarkdownPreviewHandler_Impl {
         state.parent_hwnd = Some(hwnd);
         state.bounds = rect;
 
-        if let Some(webview) = state.webview.as_ref() {
-            webview.resize(rect);
+        if let Some(window) = state.window.as_ref() {
+            window.resize(rect);
         }
         Ok(())
     }
@@ -111,8 +110,8 @@ impl IPreviewHandler_Impl for MarkdownPreviewHandler_Impl {
         let mut state = self.state.borrow_mut();
         state.bounds = rect;
 
-        if let Some(webview) = state.webview.as_ref() {
-            webview.resize(rect);
+        if let Some(window) = state.window.as_ref() {
+            window.resize(rect);
         }
         Ok(())
     }
@@ -120,27 +119,26 @@ impl IPreviewHandler_Impl for MarkdownPreviewHandler_Impl {
     fn DoPreview(&self) -> Result<()> {
         let mut state = self.state.borrow_mut();
 
-        if let Some(mut old_view) = state.webview.take() {
-            old_view.destroy();
+        if let Some(mut old_window) = state.window.take() {
+            old_window.destroy();
         }
 
         let Some(parent_hwnd) = state.parent_hwnd else {
             return Err(E_FAIL.into());
         };
-        let Some(md) = state.markdown_source.as_ref() else {
+        if state.markdown_source.is_none() {
             return Err(E_FAIL.into());
-        };
+        }
 
-        let html = render_markdown_to_html(md);
-        let view = PreviewWebView::create(parent_hwnd, state.bounds, html)?;
-        state.webview = Some(view);
+        let window = PreviewWindow::create(parent_hwnd, state.bounds)?;
+        state.window = Some(window);
         Ok(())
     }
 
     fn Unload(&self) -> Result<()> {
         let mut state = self.state.borrow_mut();
-        if let Some(mut view) = state.webview.take() {
-            view.destroy();
+        if let Some(mut window) = state.window.take() {
+            window.destroy();
         }
         state.markdown_source = None;
         Ok(())
@@ -148,9 +146,9 @@ impl IPreviewHandler_Impl for MarkdownPreviewHandler_Impl {
 
     fn SetFocus(&self) -> Result<()> {
         let state = self.state.borrow();
-        if let Some(view) = state.webview.as_ref() {
+        if let Some(window) = state.window.as_ref() {
             unsafe {
-                let _ = SetFocus(view.hwnd());
+                let _ = SetFocus(window.hwnd());
             }
         }
         Ok(())
@@ -158,8 +156,8 @@ impl IPreviewHandler_Impl for MarkdownPreviewHandler_Impl {
 
     fn QueryFocus(&self) -> Result<HWND> {
         let state = self.state.borrow();
-        if let Some(view) = state.webview.as_ref() {
-            Ok(view.hwnd())
+        if let Some(window) = state.window.as_ref() {
+            Ok(window.hwnd())
         } else {
             Ok(HWND::default())
         }
@@ -173,8 +171,8 @@ impl IPreviewHandler_Impl for MarkdownPreviewHandler_Impl {
 impl IOleWindow_Impl for MarkdownPreviewHandler_Impl {
     fn GetWindow(&self) -> Result<HWND> {
         let state = self.state.borrow();
-        if let Some(view) = state.webview.as_ref() {
-            Ok(view.hwnd())
+        if let Some(window) = state.window.as_ref() {
+            Ok(window.hwnd())
         } else {
             state.parent_hwnd.ok_or_else(|| E_FAIL.into())
         }

@@ -9,15 +9,22 @@ license = "MIT"
 crate-type = ["cdylib"]
 
 [dependencies]
+cosmic-text = "0.12"
+fontdb = "0.16"
+glyphon = "0.8"
 pulldown-cmark = "0.12"
-webview2-com = "0.33"
+tiny-skia = "0.12"
+pollster = "0.3"
+wgpu = { version = "24", default-features = false, features = ["dx12", "wgsl"] }
 windows-core = "0.58"
 windows = { version = "0.58", features = [
     "implement",
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_Com",
+    "Win32_System_DataExchange",
     "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
     "Win32_System_Registry",
     "Win32_System_Ole",
     "Win32_System_SystemServices",

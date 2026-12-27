@@ -10,8 +10,8 @@ Inspired by [Atrejoe/MarkdownPreview](https://github.com/Atrejoe/MarkdownPreview
 
 - **Native COM `IPreviewHandler`**: Runs inside Windows `prevhost.exe` preview host with zero external runtime overhead.
 - **Fast Markdown Parsing**: Powered by `pulldown-cmark` (tables, task lists, strikethrough, footnotes, heading attributes).
-- **Clean GitHub-Style Rendering**: Uses Edge WebView2 (`webview2-com`) with embedded GitHub light/dark adaptive CSS.
-- **Low-Integrity Sandbox Safe**: Configured for Windows `prevhost.exe` low-integrity environment using `LocalAppDataLow`.
+- **Native GitHub-Style Rendering**: Pure Rust layout and rendering engine (cosmic-text + wgpu/tiny-skia) with GitHub light/dark adaptive themes.
+- **Low-Integrity Sandbox Safe**: Runs entirely in memory inside `prevhost.exe`; no disk writes, no network access.
 - **One-Command Registration**: Supports standard `regsvr32` installation and uninstallation.
 
 ---
@@ -19,7 +19,7 @@ Inspired by [Atrejoe/MarkdownPreview](https://github.com/Atrejoe/MarkdownPreview
 ## Prerequisites
 
 - **OS**: Windows 10 / Windows 11 (x64)
-- **Runtime**: [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (pre-installed on Windows 11 and modern Windows 10)
+- **Runtime**: None. The DLL is self-contained.
 - **For Building from Source Only**: Rust toolchain (`x86_64-pc-windows-msvc`)
 
 ---
@@ -75,7 +75,7 @@ Download the latest `coni_win_markdown_previewer.dll` from the [GitHub Releases]
 4. **Rebuilding after code changes (if DLL is locked by Explorer):**
    If `cargo build --release` fails with `Access is denied (os error 5)`, terminate the preview host process first or rename the locked DLL before rebuilding:
    ```powershell
-   Start-Process taskkill -ArgumentList "/f /im prevhost.exe /im msedgewebview2.exe" -Verb RunAs -Wait
+   Start-Process taskkill -ArgumentList "/f /im prevhost.exe" -Verb RunAs -Wait
    cargo build --release
    ```
 
@@ -102,8 +102,6 @@ Remove-Item -Path "Registry::HKEY_CLASSES_ROOT\.md\ShellEx\{8895b1c6-b41f-4c1c-a
 Remove-Item -Path "Registry::HKEY_CLASSES_ROOT\.markdown\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}" -Recurse -Force -ErrorAction SilentlyContinue
 ```
 
-*(Optional)* To remove cached WebView2 user data, delete `%LOCALAPPDATA%Low\coniWinMarkdownPreviewer`.
-
 ---
 
 ## Troubleshooting
@@ -112,7 +110,6 @@ Remove-Item -Path "Registry::HKEY_CLASSES_ROOT\.markdown\ShellEx\{8895b1c6-b41f-
   - **Cause:** The terminal was not running with Administrator privileges.
   - **Fix:** Re-open PowerShell or CMD using **Run as administrator** and run `regsvr32` again.
 - **Preview pane shows "No preview available"**
-  - Ensure **Microsoft Edge WebView2 Runtime** is installed on your machine.
   - Check if another preview handler (such as Microsoft PowerToys) has overridden `.md` associations; re-running `regsvr32` will re-bind `.md` to `coniWinMarkdownPreviewer`.
   - Make sure the DLL is stored in a standard local path (e.g., `C:\Tools\`) rather than a restricted or temporary folder.
 - **Cannot delete or overwrite `coni_win_markdown_previewer.dll` ("File in use")**

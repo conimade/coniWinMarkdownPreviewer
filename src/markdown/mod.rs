@@ -1,6 +1,10 @@
+pub mod parser;
+
+pub use parser::*;
+
 use pulldown_cmark::{html, Options, Parser};
 
-const GITHUB_MARKDOWN_CSS: &str = include_str!("../assets/github-markdown.css");
+const GITHUB_MARKDOWN_CSS: &str = include_str!("../../assets/github-markdown.css");
 
 pub fn render_markdown_to_html(md_input: &str) -> String {
     let mut options = Options::empty();

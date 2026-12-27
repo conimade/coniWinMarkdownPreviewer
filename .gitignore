@@ -1,5 +1,7 @@
 /target
+/dist
 Cargo.lock
 *.pdb
 *.user
 .DS_Store
+*.log
